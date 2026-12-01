@@ -113,53 +113,61 @@ namespace FlowGovernanceManager.Services
         }
 
         /// <summary>
-        /// Retrieves flow run history for the last 30 days
-        /// for all provided flow IDs.
-        /// Used to calculate error rate and last run date.
-        /// Single query for ALL flows — never query per flow.
+        /// Retrieves the last 30 runs per flow sequentially.
+        /// Reports progress via the passed-in action so the
+        /// UI can show "Loading run history (X of Y)..."
         /// </summary>
         public List<FlowRunModel> GetFlowRuns(
-            List<Guid> flowIds)
+            List<Guid> flowIds,
+            Action<int, int> onProgress = null)
         {
             if (flowIds == null || flowIds.Count == 0)
                 return new List<FlowRunModel>();
 
-            var fromDate = DateTime.UtcNow.AddDays(-30);
+            var runs = new List<FlowRunModel>();
+            int total = flowIds.Count;
 
-            var query = new QueryExpression("flowrun")
+            for (int i = 0; i < total; i++)
             {
-                ColumnSet = new ColumnSet(
-            "flowrunid",
-            "workflow",      
-            "status",
-            "starttime",     
-            "endtime",       
-            "errormessage"),
-                NoLock = true
-            };
+                onProgress?.Invoke(i + 1, total);
 
-            // Only last 30 days
-            query.Criteria.AddCondition(
-                "starttime",
-                ConditionOperator.GreaterEqual,
-                fromDate);
+                var query = new QueryExpression("flowrun")
+                {
+                    ColumnSet = new ColumnSet(
+                        "flowrunid",
+                        "workflow",
+                        "status",
+                        "starttime",
+                        "endtime",
+                        "errormessage"),
+                    NoLock = true,
+                    TopCount = 30
+                };
 
-            var result = _service.RetrieveMultiple(query);
+                query.Criteria.AddCondition(
+                    "workflow",
+                    ConditionOperator.Equal,
+                    flowIds[i].ToString());
 
-            return result.Entities.Select(e =>
-             new FlowRunModel
-             {
-                 FlowId = e.GetAttributeValue<EntityReference>(
-                     "workflow")?.Id ?? Guid.Empty,
-                 Status = GetFlowRunStatus(
-                             e.GetAttributeValue<string>("status")),
-                 StartedOn = e.GetAttributeValue<DateTime>(
-                     "starttime"),    
-                 CompletedOn = e.GetAttributeValue<DateTime>(
-                     "endtime"),     
-                 ErrorMessage = e.GetAttributeValue<string>(
-                     "errormessage") ?? ""
-             }).ToList();
+                query.AddOrder("starttime", OrderType.Descending);
+
+                var result = _service.RetrieveMultiple(query);
+
+                foreach (var e in result.Entities)
+                {
+                    var flowRef = e.GetAttributeValue<EntityReference>("workflow");
+                    runs.Add(new FlowRunModel
+                    {
+                        FlowId = flowRef?.Id ?? Guid.Empty,
+                        Status = GetFlowRunStatus(e.GetAttributeValue<string>("status")),
+                        StartedOn = e.GetAttributeValue<DateTime>("starttime"),
+                        CompletedOn = e.GetAttributeValue<DateTime>("endtime"),
+                        ErrorMessage = e.GetAttributeValue<string>("errormessage") ?? ""
+                    });
+                }
+            }
+
+            return runs;
         }
 
 
@@ -208,7 +216,7 @@ namespace FlowGovernanceManager.Services
                     ?? DateTime.MinValue;
 
                 int daysSinceLastRun = lastRunDate == DateTime.MinValue
-                    ? 999  // never run
+                    ? 31  // 31 = no successful runs in the 30-day query window.
                     : (int)(DateTime.UtcNow - lastRunDate).TotalDays;
 
                 // Build FlowModel
@@ -344,7 +352,7 @@ namespace FlowGovernanceManager.Services
                 if (solutions.TryGetValue(
                     solutionId, out string solutionName))
                 {
-                   
+
                     // To take the first non-default one if the flow is in multiple solutions
                     if (!result.ContainsKey(workflowId))
                     {

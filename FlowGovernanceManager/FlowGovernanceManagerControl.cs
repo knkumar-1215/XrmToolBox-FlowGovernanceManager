@@ -70,7 +70,7 @@ namespace FlowGovernanceManager
             {
                 ShowInfoNotification(
                         $"Connected to {ConnectionDetail.OrganizationFriendlyName}. " +
-                        "Click Load Flows to begin.", null);              
+                        "Click Load Flows to begin.", null);
                 tsbLoadFlows.Enabled = true;
                 tsbExportExcel.Enabled = false;
                 tsbApplyFilter.Enabled = false;
@@ -93,7 +93,7 @@ namespace FlowGovernanceManager
             {
                 Text = "Load Flows",
                 DisplayStyle = ToolStripItemDisplayStyle.Text,
-                Enabled = false, 
+                Enabled = false,
                 BackColor = System.Drawing.Color.FromArgb(0, 120, 212),
                 ForeColor = System.Drawing.Color.White,
                 Font = new System.Drawing.Font("Segoe UI", 9f,
@@ -147,7 +147,7 @@ namespace FlowGovernanceManager
                 "All Flows", "Active Only", "Inactive Only"
             });
             cboFlowStatus.SelectedIndex = 0;
-            
+
             tsbApplyFilter = new ToolStripButton
             {
                 Text = "Apply Filter",
@@ -208,10 +208,10 @@ namespace FlowGovernanceManager
                 RowHeadersVisible = false,
                 BackgroundColor = System.Drawing.Color.White,
                 BorderStyle = BorderStyle.None,
-                
+
             };
-                dgvFlows.AlternatingRowsDefaultCellStyle.BackColor =
-                System.Drawing.Color.FromArgb(245, 245, 245);
+            dgvFlows.AlternatingRowsDefaultCellStyle.BackColor =
+            System.Drawing.Color.FromArgb(245, 245, 245);
 
             // Columns
             dgvFlows.Columns.AddRange(new DataGridViewColumn[]
@@ -386,7 +386,12 @@ namespace FlowGovernanceManager
                     var flowIds = workflows
                         .Select(w => w.WorkflowId)
                         .ToList();
-                    var flowRuns = service.GetFlowRuns(flowIds);
+                    var flowRuns = service.GetFlowRuns(flowIds, (current, total) =>
+                    {
+                        int pct = 10 + (int)((double)current / total * 80);
+                        worker.ReportProgress(pct,
+                            $"Loading run history ({current} of {total})...");
+                    });
 
                     // Step 4 — Get solution names
                     worker.ReportProgress(80,
@@ -543,7 +548,7 @@ namespace FlowGovernanceManager
                             ? "At Risk"
                             : "Critical",
                     flow.LastRunDate == DateTime.MinValue
-                        ? "Never"
+                        ? (flow.IsFlowActive ? "No runs (30 days)" : "Inactive / No runs")
                         : flow.LastRunDate
                             .ToLocalTime()
                             .ToString("MM/dd/yyyy HH:mm"),
@@ -587,7 +592,7 @@ namespace FlowGovernanceManager
             dgvFlows.ClearSelection();
         }
 
-        
+
 
         /// <summary>
         /// Updates the statistics panel with flow counts.
@@ -704,7 +709,7 @@ namespace FlowGovernanceManager
             // If not loaded yet, FlowGovernanceManagerControl_Load
             // will handle it after the control finishes rendering.
             //useful when switching the environments
-            if (IsHandleCreated && detail != null) 
+            if (IsHandleCreated && detail != null)
             {
                 HideNotification();
                 ShowInfoNotification(
@@ -717,7 +722,7 @@ namespace FlowGovernanceManager
                 cboHealthStatus.Enabled = false;
                 cboFlowStatus.Enabled = false;
             }
-            
+
         }
     }
 }
