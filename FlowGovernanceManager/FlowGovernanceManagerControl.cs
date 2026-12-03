@@ -42,6 +42,11 @@ namespace FlowGovernanceManager
 
         private List<FlowModel> _allFlows = new List<FlowModel>();
 
+        private bool _suppressSelectionChanged = false;
+        // Score Breakdown panel
+        private Panel pnlScoreBreakdown;
+        private TextBox txtScoreBreakdown;
+
         public FlowGovernanceManagerControl()
         {
             InitializeComponent();
@@ -173,7 +178,7 @@ namespace FlowGovernanceManager
                 tsbApplyFilter
             });
 
-            // ── Statistics panel (top right) ─────────────
+            // -- Statistics panel (top right) ------
 
             txtStatistics = new TextBox
             {
@@ -194,6 +199,29 @@ namespace FlowGovernanceManager
                 Padding = new Padding(5)
             };
             pnlStatistics.Controls.Add(txtStatistics);
+
+            // -- Score Breakdown panel (bottom right) ---------
+
+            txtScoreBreakdown = new TextBox
+            {
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                Dock = DockStyle.Fill,
+                Font = new System.Drawing.Font("Consolas", 9f),
+                BackColor = System.Drawing.Color.WhiteSmoke,
+                Text = "Click a flow to see score breakdown."
+            };
+
+            pnlScoreBreakdown = new Panel
+            {
+                Width = 250,
+                Height = 220,
+                Dock = DockStyle.Bottom,
+                Padding = new Padding(5)
+            };
+            pnlScoreBreakdown.Controls.Add(txtScoreBreakdown);
+            pnlStatistics.Controls.Add(pnlScoreBreakdown);
 
             //-----DataGridView ----------------
 
@@ -276,6 +304,9 @@ namespace FlowGovernanceManager
                 new System.Drawing.Font("Segoe UI", 9f,
                     System.Drawing.FontStyle.Bold);
             dgvFlows.EnableHeadersVisualStyles = false;
+
+            dgvFlows.EnableHeadersVisualStyles = false;
+            dgvFlows.SelectionChanged += DgvFlows_SelectionChanged;
 
             // Create a panel to hold the grid
             var pnlGrid = new Panel
@@ -526,6 +557,9 @@ namespace FlowGovernanceManager
 
             // Statistics always shows ALL flows
             UpdateStatistics(_allFlows);
+
+            // Clear score breakdown when filter changes
+            txtScoreBreakdown.Text = "Click a flow to see score breakdown.";
         }
 
         /// <summary>
@@ -534,6 +568,7 @@ namespace FlowGovernanceManager
         /// </summary>
         private void PopulateGrid(List<FlowModel> flows)
         {
+            _suppressSelectionChanged = true;
             dgvFlows.Rows.Clear();
 
             foreach (var flow in flows)
@@ -590,6 +625,7 @@ namespace FlowGovernanceManager
             }
             // Clear automatic selection after populating
             dgvFlows.ClearSelection();
+            _suppressSelectionChanged = false;
         }
 
 
@@ -637,7 +673,97 @@ namespace FlowGovernanceManager
                 : (int)Math.Round((double)part / total * 100);
         }
 
+        private void DgvFlows_SelectionChanged(object sender, EventArgs e)
+        {
+            if (_suppressSelectionChanged) return;
+            if (dgvFlows.SelectedRows.Count == 0 || _allFlows == null)
+                return;
 
+            var selectedRow = dgvFlows.SelectedRows[0];
+            var flowName = selectedRow.Cells["colFlowName"].Value?.ToString();
+            if (string.IsNullOrEmpty(flowName))
+                return;
+
+            var flow = _allFlows.FirstOrDefault(
+                f => f.FlowName == flowName);
+            if (flow != null)
+                ShowScoreBreakdown(flow);
+        }
+
+        private void ShowScoreBreakdown(FlowModel flow)
+        {
+            const int ownerInactiveDeduction = 40;
+            const int errorRateHighDeduction = 35;
+            const int errorRateMediumDeduction = 20;
+            const int noRun90DaysDeduction = 20;
+            const int noRun30DaysDeduction = 10;
+            const int flowOffDeduction = 20;
+            const int errorRateHighThreshold = 50;
+            const int errorRateMediumThreshold = 20;
+            const int inactiveDaysLong = 90;
+            const int inactiveDaysShort = 30;
+
+            var lines = new System.Text.StringBuilder();
+            lines.AppendLine("Score Breakdown");
+            lines.AppendLine("───────────────");
+            lines.AppendLine($"Base Score:        100");
+            lines.AppendLine();
+            lines.AppendLine("Deductions:");
+
+            bool anyDeduction = false;
+
+            if (!flow.IsOwnerActive)
+            {
+                lines.AppendLine(
+                    $"  Owner inactive:  -{ownerInactiveDeduction}");
+                anyDeduction = true;
+            }
+
+            if (flow.ErrorRate > errorRateHighThreshold)
+            {
+                lines.AppendLine(
+                    $"  Error rate {flow.ErrorRate}%: -{errorRateHighDeduction}");
+                anyDeduction = true;
+            }
+            else if (flow.ErrorRate > errorRateMediumThreshold)
+            {
+                lines.AppendLine(
+                    $"  Error rate {flow.ErrorRate}%: -{errorRateMediumDeduction}");
+                anyDeduction = true;
+            }
+
+            if (flow.DaysSinceLastRun > inactiveDaysLong)
+            {
+                lines.AppendLine(
+                    $"  No runs (90d):   -{noRun90DaysDeduction}");
+                anyDeduction = true;
+            }
+            else if (flow.DaysSinceLastRun > inactiveDaysShort)
+            {
+                lines.AppendLine(
+                    $"  No runs (30d):   -{noRun30DaysDeduction}");
+                anyDeduction = true;
+            }
+
+            if (!flow.IsFlowActive)
+            {
+                lines.AppendLine(
+                    $"  Flow is Off:     -{flowOffDeduction}");
+                anyDeduction = true;
+            }
+
+            if (!anyDeduction)
+                lines.AppendLine("  None");
+
+            lines.AppendLine("─────────────────");
+            lines.AppendLine($"Final Score:       {flow.HealthScore}");
+            lines.AppendLine($"Status:            " +
+                (flow.HealthStatus == HealthStatus.Healthy ? "Healthy"
+                : flow.HealthStatus == HealthStatus.AtRisk ? "At Risk"
+                : "Critical"));
+
+            txtScoreBreakdown.Text = lines.ToString();
+        }
 
         #region IGitHubPlugin
         // Links plugin to GitHub repo — adds GitHub
