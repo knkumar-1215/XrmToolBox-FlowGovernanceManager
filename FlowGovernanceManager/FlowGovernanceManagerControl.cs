@@ -610,20 +610,24 @@ namespace FlowGovernanceManager
                 f => f.HealthStatus == HealthStatus.Critical);
             int ownerless = flows.Count(
                 f => !f.IsOwnerActive);
-            int inactive = flows.Count(
-                f => f.DaysSinceLastRun > 90);
+            int activeFlows = flows.Count(
+                f => f.IsFlowActive);
+            int inactiveFlows = flows.Count(
+                f => !f.IsFlowActive);
+            int noRecentRuns = flows.Count(
+                f => f.DaysSinceLastRun >= 31);
 
             txtStatistics.Text =
-                $"Total Flows:      {total}\r\n" +
-                $"Healthy:          {healthy} " +
-                    $"({Percent(healthy, total)}%)\r\n" +
-                $"At Risk:          {atRisk} " +
-                    $"({Percent(atRisk, total)}%)\r\n" +
-                $"Critical:         {critical} " +
-                    $"({Percent(critical, total)}%)\r\n" +
+                $"Total Flows:       {total}\r\n" +
+                $"Healthy:           {healthy} ({Percent(healthy, total)}%)\r\n" +
+                $"At Risk:           {atRisk} ({Percent(atRisk, total)}%)\r\n" +
+                $"Critical:          {critical} ({Percent(critical, total)}%)\r\n" +
                 $"-----------------\r\n" +
-                $"Ownerless:        {ownerless}\r\n" +
-                $"Inactive 90+ days:{inactive}";
+                $"Active:            {activeFlows}\r\n" +
+                $"Inactive (Off):    {inactiveFlows}\r\n" +
+                $"-----------------\r\n" +
+                $"Ownerless:         {ownerless}\r\n" +
+                $"No runs (30 days): {noRecentRuns}";
         }
 
         private int Percent(int part, int total)
