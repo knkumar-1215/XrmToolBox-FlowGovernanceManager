@@ -695,12 +695,10 @@ namespace FlowGovernanceManager
             const int ownerInactiveDeduction = 40;
             const int errorRateHighDeduction = 35;
             const int errorRateMediumDeduction = 20;
-            const int noRun90DaysDeduction = 20;
             const int noRun30DaysDeduction = 10;
             const int flowOffDeduction = 20;
             const int errorRateHighThreshold = 50;
-            const int errorRateMediumThreshold = 20;
-            const int inactiveDaysLong = 90;
+            const int errorRateMediumThreshold = 20;           
             const int inactiveDaysShort = 30;
 
             var lines = new System.Text.StringBuilder();
@@ -732,13 +730,7 @@ namespace FlowGovernanceManager
                 anyDeduction = true;
             }
 
-            if (flow.DaysSinceLastRun > inactiveDaysLong)
-            {
-                lines.AppendLine(
-                    $"  No runs (90d):   -{noRun90DaysDeduction}");
-                anyDeduction = true;
-            }
-            else if (flow.DaysSinceLastRun > inactiveDaysShort)
+            if (flow.DaysSinceLastRun > inactiveDaysShort)
             {
                 lines.AppendLine(
                     $"  No runs (30d):   -{noRun30DaysDeduction}");
