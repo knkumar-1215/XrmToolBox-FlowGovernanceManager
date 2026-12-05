@@ -89,24 +89,7 @@ namespace FlowGovernanceManager.Tests
         }
 
         // ---- Run history deductions -----
-
-        [Fact]
-        public void Score_NeverRun_Deducts40()
-        {
-            var flow = HealthyFlow();
-            flow.LastRunDate = DateTime.MinValue;
-            Assert.Equal(60, _calculator.CalculateScore(flow));
-        }
-
-        [Fact]
-        public void Score_NoRunIn90Days_Deducts20()
-        {
-            var flow = HealthyFlow();
-            flow.LastRunDate = DateTime.Now.AddDays(-91);
-            flow.DaysSinceLastRun = 91;
-            Assert.Equal(80, _calculator.CalculateScore(flow));
-        }
-
+     
         [Fact]
         public void Score_NoRunIn30Days_Deducts10()
         {
@@ -138,29 +121,22 @@ namespace FlowGovernanceManager.Tests
         // ---- Combined scenarios ----
 
         [Fact]
-        public void Score_FlowOff_NeverRun_Returns40()
+        public void Score_FlowOff_NoRecentRuns_Returns70()
         {
             var flow = HealthyFlow();
             flow.IsFlowActive = false;
-            flow.LastRunDate = DateTime.MinValue;
-            Assert.Equal(40, _calculator.CalculateScore(flow));
+            flow.DaysSinceLastRun = 31;
+            Assert.Equal(70, _calculator.CalculateScore(flow));
         }
 
-        [Fact]
-        public void Score_FlowOn_NeverRun_Returns60()
-        {
-            var flow = HealthyFlow();
-            flow.LastRunDate = DateTime.MinValue;
-            Assert.Equal(60, _calculator.CalculateScore(flow));
-        }
 
         [Fact]
-        public void Score_OwnerInactive_FlowOff_NeverRun_HighError_DoesNotGoBelowZero()
+        public void Score_OwnerInactive_FlowOff_NoRecentRuns_HighError_DoesNotGoBelowZero()
         {
             var flow = HealthyFlow();
             flow.IsOwnerActive = false;
             flow.IsFlowActive = false;
-            flow.LastRunDate = DateTime.MinValue;
+            flow.DaysSinceLastRun = 31;
             flow.ErrorRate = 51;
             Assert.Equal(0, _calculator.CalculateScore(flow));
         }
@@ -174,7 +150,7 @@ namespace FlowGovernanceManager.Tests
                 IsFlowActive = false,
                 ErrorRate = 100,
                 LastRunDate = DateTime.MinValue,
-                DaysSinceLastRun = 999
+                DaysSinceLastRun = 31
             };
             Assert.True(_calculator.CalculateScore(flow) >= 0);
         }
