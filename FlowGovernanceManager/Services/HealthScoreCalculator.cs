@@ -21,7 +21,6 @@ namespace FlowGovernanceManager.Services
         // Deduction values per issue
         private const int OwnerInactiveDeduction = 40;
         private const int ErrorRateHighDeduction = 35;
-        private const int NoRun90DaysDeduction = 20;
         private const int ErrorRateMediumDeduction = 20;
         private const int NoRun30DaysDeduction = 10;
         private const int FlowOffDeduction = 20;
@@ -30,7 +29,6 @@ namespace FlowGovernanceManager.Services
         // Thresholds
         private const int ErrorRateHighThreshold = 50;
         private const int ErrorRateMediumThreshold = 20;
-        private const int InactiveDaysLong = 90;
         private const int InactiveDaysShort = 30;
 
         /// <summary>
@@ -53,9 +51,7 @@ namespace FlowGovernanceManager.Services
                 score -= ErrorRateMediumDeduction;
 
             // Deduct for no recent runs
-            if (flow.DaysSinceLastRun > InactiveDaysLong)
-                score -= NoRun90DaysDeduction;
-            else if (flow.DaysSinceLastRun > InactiveDaysShort)
+             if (flow.DaysSinceLastRun > InactiveDaysShort)
                 score -= NoRun30DaysDeduction;
 
             // Deduct for flow being OFF
