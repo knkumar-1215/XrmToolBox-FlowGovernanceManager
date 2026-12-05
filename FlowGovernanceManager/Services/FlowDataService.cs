@@ -170,7 +170,6 @@ namespace FlowGovernanceManager.Services
             return runs;
         }
 
-
         /// <summary>
         /// Combines workflow, owner and run history data
         /// into a list of FlowModel objects ready for display.

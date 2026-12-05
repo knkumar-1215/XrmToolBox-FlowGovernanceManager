@@ -456,6 +456,7 @@ namespace FlowGovernanceManager
 
                     PopulateGrid(_allFlows);
                     UpdateStatistics(_allFlows);
+                    txtScoreBreakdown.Text = "Click a flow to see score breakdown.";
 
                     // Toast notification
                     try
@@ -627,8 +628,6 @@ namespace FlowGovernanceManager
             dgvFlows.ClearSelection();
             _suppressSelectionChanged = false;
         }
-
-
 
         /// <summary>
         /// Updates the statistics panel with flow counts.
