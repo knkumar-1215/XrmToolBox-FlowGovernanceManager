@@ -12,28 +12,31 @@ I wanted a single view that tells me which flows are healthy, which ones need at
 
 ## What it does
 
-Each flow gets a health score from 0 to 100. The score drops when things are wrong — the owner left, the flow has never run, the error rate is high, the flow is turned off. You can filter by health status or flow status, and export the full report to Excel.
+Each flow gets a health score from 0 to 100. The score drops when things are wrong — the owner left, the error rate is high, the flow hasn't run recently, the flow is turned off. You can filter by health status or flow status, and export the full report to Excel.
 
 The scoring works like this:
 
 | Risk Factor | Points Deducted |
 |---|---|
 | Owner is disabled or left the org | 40 |
-| Flow has never successfully run | 40 |
 | Error rate above 50% | 35 |
 | Flow is turned off | 20 |
 | Error rate above 20% | 20 |
-| No successful run in 90+ days | 20 |
-| No successful run in 30-90 days | 10 |
+| No successful run in last 30 runs | 10 |
 
-Scores 70 and above are Healthy. 40 to 69 are At Risk. Below 40 are Critical.
+Scores 70 and above are **Healthy**. 40 to 69 are **At Risk**. Below 40 are **Critical**.
+
+Click any row in the grid to see the **Score Breakdown** panel — a plain-English receipt showing exactly which deductions applied and why.
 
 ## Screenshots
 
-### All flows loaded
+### All flows loaded — mixed health statuses
 ![Main View](Docs/ScreenShots/main-view.png)
 
-### Filtered by health status
+### Score breakdown for a selected flow
+![Score Breakdown](Docs/ScreenShots/score-breakdown.png)
+
+### Filtered by  status
 ![Filter View](Docs/ScreenShots/filter-view.png)
 
 ### Export to Excel
@@ -47,16 +50,17 @@ Search for "Flow Governance Manager" in the XrmToolBox Plugin Store and install 
 
 1. Connect XrmToolBox to your environment
 2. Open Flow Governance Manager
-3. Click Load Flows
-4. Review the grid — red rows need attention first
-5. Use the dropdowns to filter by health or flow status
-6. Export to Excel if you need to share the report
+3. Click **Load Flows**
+4. Review the grid — Critical rows need attention first
+5. Click any row to see the **Score Breakdown** in the bottom-right panel
+6. Use the dropdowns to filter by health or flow status
+7. Export to Excel if you need to share the report
 
 ## Requirements
 
 - XrmToolBox 1.2023.x or later
 - .NET Framework 4.6.2
-- Read access to the workflow, systemuser, flowrun, and solution tables in Dataverse
+- Read access to the `workflow`, `systemuser`, `flowrun`, and `solution` tables in Dataverse
 
 The plugin is read-only. It does not write anything to Dataverse.
 
