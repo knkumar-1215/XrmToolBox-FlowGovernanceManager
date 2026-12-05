@@ -129,7 +129,6 @@ namespace FlowGovernanceManager.Tests
             Assert.Equal(70, _calculator.CalculateScore(flow));
         }
 
-
         [Fact]
         public void Score_OwnerInactive_FlowOff_NoRecentRuns_HighError_DoesNotGoBelowZero()
         {

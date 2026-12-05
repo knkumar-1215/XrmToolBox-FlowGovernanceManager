@@ -25,7 +25,6 @@ namespace FlowGovernanceManager.Services
         private const int NoRun30DaysDeduction = 10;
         private const int FlowOffDeduction = 20;
 
-
         // Thresholds
         private const int ErrorRateHighThreshold = 50;
         private const int ErrorRateMediumThreshold = 20;
